@@ -1,0 +1,393 @@
+<title>Founders Group Portal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: centered login card, then a single-column statement of four ledger sections */
+:root{
+  --bg:#dfeae3;--glow1:#b7d9c6;--glow2:#f1e6c8; --surface:rgba(255,255,255,.88); --fg:#17231d; --muted:#5d6b63; --line:#d9dfda;
+  --accent:#1f5c46; --accent-ink:#ffffff; --accent-soft:#e2eee8; --warn:#9a4a12; --warn-soft:#f8e9dc;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a1511;--glow1:#1d4a37;--glow2:#2a2a14; --surface:rgba(18,32,25,.88); --fg:#e6ede8; --muted:#90a198; --line:#27352d;
+  --accent:#6fc79d; --accent-ink:#0b1510; --accent-soft:#1c3328; --warn:#e8a46a; --warn-soft:#33241a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1511;--glow1:#1d4a37;--glow2:#2a2a14; --surface:rgba(18,32,25,.88); --fg:#e6ede8; --muted:#90a198; --line:#27352d;
+  --accent:#6fc79d; --accent-ink:#0b1510; --accent-soft:#1c3328; --warn:#e8a46a; --warn-soft:#33241a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:
+  radial-gradient(1200px 600px at 85% -10%,var(--glow1),transparent 60%),
+  radial-gradient(900px 500px at -10% 110%,var(--glow2),transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M0 80 Q40 60 80 80 T160 80 M0 120 Q40 100 80 120 T160 120 M0 40 Q40 20 80 40 T160 40' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E"),
+  var(--bg);background-attachment:fixed;color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto}
+h1,h2{font-weight:600;text-wrap:balance;margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.brand{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+/* login */
+#login{backdrop-filter:blur(8px);box-shadow:0 20px 50px rgba(10,30,20,.2);max-width:400px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:28px}
+#login h1{font-size:24px;margin:6px 0 4px}
+#login p{color:var(--muted);margin:0 0 20px}
+label{display:block;font-size:13px;font-weight:500;margin:14px 0 6px}
+input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.btn{width:100%;margin-top:20px;padding:11px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn[disabled]{opacity:.6;cursor:wait}
+#err{color:var(--warn);font-size:13px;min-height:20px;margin-top:12px}
+.small{font-size:12.5px;color:var(--muted);margin-top:18px}
+/* statement */
+.tw{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{padding:9px 10px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);font-weight:500}
+thead th{border-top:0;font-weight:600;font-size:13px}
+td.num,th.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.t td,tr.t th{font-weight:600;background:var(--accent-soft)}
+.me{background:var(--accent-soft)}
+th.me{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.kpi .l{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--mono);font-size:19px;margin-top:2px;font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:26px}
+.ghost{background:none;border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:7px 12px;font-size:13px}
+.asof{color:var(--muted);font-size:13px;margin-top:2px}
+.payout{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:22px 24px;margin-bottom:20px}
+.payout .l{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.payout .v{font-family:var(--mono);font-size:clamp(30px,8vw,44px);font-weight:500;margin:4px 0;font-variant-numeric:tabular-nums}
+.payout .s{font-size:13.5px;opacity:.9}
+section{backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(10,30,20,.12);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 22px;margin-bottom:16px}
+section h2{font-size:17px;margin-bottom:2px}
+section .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row span:first-child{min-width:0}
+.row .num{white-space:nowrap}
+.row.total{font-weight:600}
+.neg{color:var(--warn)}
+.bar{height:8px;background:var(--accent-soft);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.yr{padding:8px 0;border-top:1px solid var(--line)}
+.yr:first-of-type{border-top:0}
+.yr .h{display:flex;justify-content:space-between;gap:12px}
+.note{background:var(--warn-soft);color:var(--fg);border-radius:4px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.foot{color:var(--muted);font-size:12.5px;margin-top:20px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .6s ease}}
+
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 16px;padding-bottom:0;scrollbar-width:thin}
+.tab{flex:0 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--muted);font-weight:500;font-size:14px}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--fg)}
+.panel[hidden]{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;margin-bottom:14px}
+.ctl label{margin:0 0 4px}
+.ctl input[type=number]{width:130px}
+.ctl input[type=range]{width:220px;padding:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.two>*{min-width:0}
+.disc{font-size:12.5px;color:var(--muted);margin-top:12px}
+:root{--c1:#b4561b;--c2:#1f5c46;--c3:#2f6fb5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#e8a46a;--c2:#6fc79d;--c3:#7fb0e8}}
+:root[data-theme="dark"]{--c1:#e8a46a;--c2:#6fc79d;--c3:#7fb0e8}
+</style>
+
+<div class="wrap">
+  <form id="login" autocomplete="off">
+    <div class="brand">Founders Group</div>
+    <h1>Member statement</h1>
+    <p>Sign in to see the group's contributions, welfare, investments and payouts.</p>
+    <label for="mid">First name</label>
+    <input id="mid" autocomplete="given-name" placeholder="e.g. Benson" required>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" id="go" type="submit">Sign in</button>
+    <div id="err" role="alert"></div>
+    <div class="small">The statement is decrypted on this device with the group password. Ask the treasurer if you do not have it.</div>
+  </form>
+  <div id="app" hidden></div>
+</div>
+
+<script>
+const VAULT = {"iter": 250000, "entry": {"salt": "kuKXmHZtnF2qT0GI+1/h2w==", "iv": "dXLcr4w7/ZivR75b", "ct": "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"}};
+const KES = n => 'KES ' + Math.round(n).toLocaleString('en-KE');
+const KES2 = n => 'KES ' + n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N = n => Math.round(n).toLocaleString('en-KE');
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
+
+async function decrypt(entry, password){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(entry.salt), iterations:VAULT.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const buf = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(entry.iv)}, key, b64(entry.ct));
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+let fails = 0;
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('err'), go = $('go');
+  const first = $('mid').value.trim().toLowerCase();
+  const pw = $('pw').value;
+  err.textContent = ''; go.disabled = true; go.textContent = 'Checking…';
+  try{
+    if(!window.crypto || !crypto.subtle) throw new Error('nocrypto');
+    if(fails >= 3) await new Promise(r => setTimeout(r, Math.min(fails*1000, 8000)));
+    const d = await decrypt(VAULT.entry, pw);
+    const me = d.members.find(m => m.name.split(' ')[0].toLowerCase() === first);
+    if(!me) throw new Error('bad');
+    fails = 0; start(d, me);
+  }catch(x){
+    fails++;
+    err.textContent = x.message === 'nocrypto'
+      ? 'This browser cannot decrypt the statement. Open the link in an up-to-date browser.'
+      : 'First name or password is not correct.';
+  }finally{ go.disabled = false; go.textContent = 'Sign in'; }
+});
+
+/* ---------- state and calculations ---------- */
+let D, ME, S;
+const TABS = [['overview','Overview'],['contrib','Contributions'],['welfare','Welfare'],['invest','Investments'],['proj','Projection'],['pay','Payouts'],['outlook','Outlook']];
+function calc(){
+  const m = D.market;
+  const scomV = m.scom.shares * S.scom, kegnV = m.kegn.shares * S.kegn;
+  const shares = scomV + kegnV, total = shares + m.kcb;
+  const owed = D.exits.reduce((a,x)=>a+x.accrued,0);
+  const active = D.members.filter(x=>x.active);
+  const contribActive = active.reduce((a,x)=>a+x.total,0);
+  const net = total - owed;
+  return {scomV,kegnV,shares,total,owed,net,active,contribActive};
+}
+function path(v0, vEnd){ return Array.from({length:13},(_,i)=>v0+(vEnd-v0)*i/12); }
+function scenarios(c){
+  const m = D.market;
+  const low = m.scom.shares*m.scom.low + m.kegn.shares*m.kegn.low;
+  const high = m.scom.shares*m.scom.high + m.kegn.shares*m.kegn.high;
+  const mine = c.shares*(1+S.growth/100);
+  return [
+    {k:'Cautious (52-week lows)', end:low, col:'var(--c1)', p:path(c.shares,low)},
+    {k:`Your case (${S.growth>=0?'+':''}${S.growth}% in a year)`, end:mine, col:'var(--c2)', p:path(c.shares,mine)},
+    {k:'Optimistic (52-week highs)', end:high, col:'var(--c3)', p:path(c.shares,high)}];
+}
+function chart(sc){
+  const W=640,H=300,L=70,R=70,T=16,B=34;
+  const all = sc.flatMap(s=>s.p), lo0=Math.min(...all), hi0=Math.max(...all);
+  const step = (()=>{const r=(hi0-lo0)||1, raw=r/4, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p;})();
+  const lo=Math.floor(lo0/step)*step, hi=Math.ceil(hi0/step)*step;
+  const x=i=>L+(W-L-R)*i/12, y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  const base = new Date(2026,10,1), mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let g='';
+  for(let v=lo; v<=hi+1e-6; v+=step) g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${N(v/1000)}k</text>`;
+  for(let i=0;i<=12;i+=2){const d=new Date(base.getFullYear(),base.getMonth()+i,1);
+    g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle">${mon[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</text>`;}
+  sc.forEach(s=>{
+    g+=`<polyline fill="none" stroke="${s.col}" stroke-width="2.5" stroke-linejoin="round" points="${s.p.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`+
+       `<circle cx="${x(12)}" cy="${y(s.end)}" r="4" fill="${s.col}"/>`;
+  });
+  // end labels, nudged apart
+  const ends = sc.map(s=>({y:y(s.end),s})).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<13) ends[i].y=ends[i-1].y+13;
+  ends.forEach(e=>g+=`<text x="${W-R+8}" y="${e.y+4}" style="fill:${e.s.col}">${N(e.s.end/1000)}k</text>`);
+  g+=`<circle cx="${x(0)}" cy="${y(sc[0].p[0])}" r="4" fill="var(--fg)"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected value of the group's shares over 12 months">${g}</svg>`;
+}
+
+/* ---------- table helpers ---------- */
+const sum = (arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+function vt(members, rows, opt={}){ // members as columns, metrics as rows
+  const head = '<thead><tr><th></th>'+members.map(m=>`<th class="num${m.id===ME.id?' me':''}">${esc(m.name.split(' ')[0])}</th>`).join('')+(opt.noTotal?'':'<th class="num">Total</th>')+'</tr></thead>';
+  const body = rows.map(r=>{
+    const f=r.f, fmt=r.fmt||KES;
+    return `<tr class="${r.t?'t':''}"><td>${r.l}</td>`+members.map(m=>`<td class="num${m.id===ME.id?' me':''}">${f(m)===null?'—':(r.neg&&f(m)?'− ':'')+fmt(f(m))}</td>`).join('')+
+      (opt.noTotal||r.noTotal?(opt.noTotal?'':'<td class="num">—</td>'):`<td class="num">${(r.neg&&sum(members,f)?'− ':'')+fmt(sum(members,f))}</td>`)+'</tr>';}).join('');
+  return `<div class="tw"><table>${head}<tbody>${body}</tbody></table></div>`;
+}
+
+/* ---------- panels ---------- */
+function pOverview(c){
+  const me=ME, g=D.group;
+  let pos;
+  if(me.active){
+    const est=c.net*me.total/c.contribActive;
+    pos=`<div class="payout"><div class="l">Your estimated value today</div><div class="v">${KES(est)}</div>
+      <div class="s">Your KES ${N(me.total)} of savings plus your share of the gain, if the group's shares were sold at the prices on the Investments tab. This is an estimate, not a final payout.</div></div>`;
+  }else{
+    const x=D.exits.find(e=>e.id===me.id);
+    pos=`<div class="payout"><div class="l">Your final payout</div><div class="v">${KES(x.final)}</div>
+      <div class="s">${x.accrued>0?`Paid so far: ${KES(x.paid)}. Still to come: ${KES(x.accrued)}. ${esc(x.comment)}`:'Paid in full. Thank you for your time in the group.'}</div></div>`;
+  }
+  return pos+`<div class="kpis">
+    <div class="kpi"><div class="l">Total contributions</div><div class="v">${KES(g.contributions)}</div></div>
+    <div class="kpi"><div class="l">Portfolio today</div><div class="v">${KES(c.total)}</div></div>
+    <div class="kpi"><div class="l">Withdrawals so far</div><div class="v">${KES(g.withdrawals.total)}</div></div>
+    <div class="kpi"><div class="l">Active members</div><div class="v">${c.active.length} of ${D.members.length}</div></div>
+  </div>
+  <section><h2>Group at a glance</h2><p class="sub">Status of each member</p>
+    <div class="tw"><table><thead><tr><th>Member</th><th>Status</th><th class="num">Contributed</th></tr></thead><tbody>
+    ${D.members.map(m=>`<tr><td>${esc(m.name)}${m.id===ME.id?' (you)':''}</td><td style="text-align:right"><span class="pill${m.active?'':' w'}">${m.active?'Active':'Exited'}</span></td><td class="num">${KES(m.total)}</td></tr>`).join('')}
+    <tr class="t"><td>Total</td><td></td><td class="num">${KES(g.contributions)}</td></tr></tbody></table></div>
+  </section>`;
+}
+function pContrib(){
+  const yrs=D.years;
+  const rows=yrs.map((y,i)=>({l:esc(y),f:m=>m.contrib[i]}));
+  rows.push({l:'Total contributed',f:m=>m.total,t:true});
+  return `<section><h2>Contributions</h2><p class="sub">Savings added each year, by member</p>${vt(D.members,rows)}</section>`;
+}
+function pWelfare(){
+  const g=D.group, wy=D.welfareYears;
+  const rows=wy.map((y,i)=>({l:esc(y),f:m=>m.welfare[i]}));
+  rows.push({l:'Total welfare',f:m=>m.welfare.reduce((a,b)=>a+b,0),t:true});
+  return `<section><h2>Welfare</h2><p class="sub">Welfare contributions paid by members, with the reason</p>
+    ${vt(D.members.filter(m=>m.welfare.some(v=>v>0)),rows)}
+    <div class="tw" style="margin-top:14px"><table><thead><tr><th>Member</th><th>Year</th><th class="num">Amount</th><th>Comment</th></tr></thead><tbody>
+    ${D.members.flatMap(m=>m.welfare.map((v,i)=>v>0?`<tr><td>${esc(m.name)}</td><td style="text-align:left">${esc(wy[i])}</td><td class="num">${KES(v)}</td><td style="text-align:left">${esc(m.welfareNote)}</td></tr>`:'')).join('')}
+    </tbody></table></div></section>
+    <section><h2>Loans</h2><p class="sub">Loans deducted from payouts</p>
+    ${vt(D.members.filter(m=>m.loan>0),[{l:'Loan deducted',f:m=>m.loan,neg:true,t:true}])}</section>`;
+}
+function pInvest(c){
+  const m=D.market;
+  return `<section><h2>Investments</h2><p class="sub">What the group holds, valued at the prices below</p>
+    <div class="ctl">
+      <div><label for="pS">Safaricom price (KES)</label><input id="pS" type="number" step="0.05" min="0" value="${S.scom}"></div>
+      <div><label for="pK">KenGen price (KES)</label><input id="pK" type="number" step="0.05" min="0" value="${S.kegn}"></div>
+      <button class="ghost" id="rst" type="button">Reset to ${esc(m.asof)} prices</button>
+    </div>
+    <div class="tw"><table><thead><tr><th>Holding</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Value</th><th class="num">Weight</th></tr></thead><tbody>
+      <tr><td>Safaricom</td><td class="num">${N(m.scom.shares)}</td><td class="num">${KES2(S.scom)}</td><td class="num">${KES(c.scomV)}</td><td class="num">${(c.scomV/c.total*100).toFixed(1)}%</td></tr>
+      <tr><td>KenGen</td><td class="num">${N(m.kegn.shares)}</td><td class="num">${KES2(S.kegn)}</td><td class="num">${KES(c.kegnV)}</td><td class="num">${(c.kegnV/c.total*100).toFixed(1)}%</td></tr>
+      <tr><td>KCB account</td><td class="num">—</td><td class="num">—</td><td class="num">${KES(m.kcb)}</td><td class="num">${(m.kcb/c.total*100).toFixed(1)}%</td></tr>
+      <tr class="t"><td>Portfolio value</td><td></td><td></td><td class="num">${KES(c.total)}</td><td class="num">100%</td></tr></tbody></table></div>
+    <div class="note" style="background:var(--accent-soft)">Prices are the latest end-of-day figures found for ${esc(m.asof)}. The page cannot reach the Nairobi Securities Exchange live, so type in today's price to update every figure and the projection. NASI closed at ${m.nasi} on ${esc(m.nasiDate)}.</div>
+  </section>
+  <section><h2>Where the money went</h2><p class="sub">Contributions less withdrawals, as in the group sheet</p>
+    <div class="tw"><table><tbody>
+      <tr><td>Total contributions</td><td class="num">${KES(D.group.contributions)}</td></tr>
+      <tr><td>Loans deducted</td><td class="num neg">− ${KES(D.group.withdrawals.loan)}</td></tr>
+      <tr><td>Final payouts made</td><td class="num neg">− ${KES(D.group.withdrawals.paid)}</td></tr>
+      <tr><td>Welfare paid</td><td class="num neg">− ${KES(D.group.withdrawals.welfare)}</td></tr>
+      <tr><td>Accrued final payout (Ephantus, Jan and Apr 2027)</td><td class="num neg">− ${KES(D.group.withdrawals.accrued)}</td></tr>
+      <tr class="t"><td>Net invested, including gains (sheet figure)</td><td class="num">${KES(D.group.netInvested)}</td></tr></tbody></table></div></section>`;
+}
+function pProj(){
+  return `<section><h2>Projection: next 12 months</h2><p class="sub">Value of the group's shares if prices move to a chosen level by November 2027</p>
+    <div class="ctl"><div><label for="gr">Your case: change in share prices over a year <b id="grv" class="num"></b></label>
+      <input id="gr" type="range" min="-30" max="40" step="1" value="${S.growth}"></div></div>
+    <div id="projOut"></div></section>`;
+}
+function projOut(){
+  const c=calc(), sc=scenarios(c);
+  $('grv').textContent=(S.growth>=0?'+':'')+S.growth+'%';
+  $('projOut').innerHTML=chart(sc)+`<div class="legend">${sc.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.k)}</span>`).join('')}</div>
+    <div class="tw" style="margin-top:14px"><table><thead><tr><th>Scenario</th><th class="num">Shares today</th><th class="num">In 12 months</th><th class="num">Change</th></tr></thead><tbody>
+    ${sc.map(s=>`<tr><td>${esc(s.k)}</td><td class="num">${KES(c.shares)}</td><td class="num">${KES(s.end)}</td><td class="num">${s.end>=c.shares?'+':'−'}${KES(Math.abs(s.end-c.shares))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="disc">This is an illustration, not a forecast or financial advice. The lines move in a straight path from today's value to the end value. Cautious and optimistic use the 52-week low and high of each share (Safaricom ${D.market.scom.low}–${D.market.scom.high}, KenGen ${D.market.kegn.low}–${D.market.kegn.high}). Dividends are not included. Share prices can fall as well as rise.</p>`;
+}
+function pPay(c){
+  const ex=D.exits;
+  const act=c.active;
+  return `<section><h2>Exited members</h2><p class="sub">Final payout calculation and how much has been paid</p>
+    ${vt(D.members.filter(m=>ex.some(e=>e.id===m.id)),[
+      {l:'Total contribution',f:m=>ex.find(e=>e.id===m.id).contrib},
+      {l:'Less loan',f:m=>ex.find(e=>e.id===m.id).loan,neg:true},
+      {l:'Payout before gain',f:m=>ex.find(e=>e.id===m.id).net},
+      {l:'Add share of gain',f:m=>ex.find(e=>e.id===m.id).gain},
+      {l:'Final payout',f:m=>ex.find(e=>e.id===m.id).final,t:true},
+      {l:'First batch',f:m=>ex.find(e=>e.id===m.id).b1},
+      {l:'Second batch',f:m=>ex.find(e=>e.id===m.id).b2},
+      {l:'Third batch',f:m=>ex.find(e=>e.id===m.id).b3},
+      {l:'Paid so far',f:m=>ex.find(e=>e.id===m.id).paid,t:true},
+      {l:'Still to pay',f:m=>ex.find(e=>e.id===m.id).accrued}])}
+    <div class="note" style="background:var(--accent-soft)">${ex.filter(e=>e.comment).map(e=>esc(e.name.split(' ')[0])+': '+esc(e.comment)).join('<br>')}</div>
+  </section>
+  <section><h2>Active members: estimated value</h2><p class="sub">Portfolio today less the final payout still owed, shared by contribution. Updates with the prices on the Investments tab.</p>
+    ${vt(act,[
+      {l:'Contribution',f:m=>m.total},
+      {l:'Share of group',f:m=>m.total/c.contribActive,fmt:v=>(v*100).toFixed(2)+'%',noTotal:true},
+      {l:'Estimated value',f:m=>c.net*m.total/c.contribActive,t:true},
+      {l:'Estimated gain',f:m=>c.net*m.total/c.contribActive-m.total}])}
+    <p class="disc">Portfolio ${KES(c.total)} less ${KES(c.owed)} still owed to Ephantus = ${KES(c.net)}. This is an estimate for planning. The treasurer's exit calculation decides the real payout.</p>
+  </section>`;
+}
+function pOutlook(c){
+  const e=S.extra, n=c.active.length, add=e*12;
+  const sc=scenarios(c);
+  const conc=Math.max(c.scomV,c.kegnV)/c.total*100;
+  return `<section><h2>What if we save more?</h2><p class="sub">Extra monthly saving by each active member over 12 months</p>
+    <div class="ctl"><div><label for="ex">Extra per member per month (KES)</label><input id="ex" type="number" min="0" step="500" value="${e}"></div></div>
+    <div class="tw"><table><tbody>
+      <tr><td>Extra saved by each member in a year</td><td class="num">${KES(add)}</td></tr>
+      <tr><td>Extra saved by the group (${n} members)</td><td class="num">${KES(add*n)}</td></tr>
+      <tr><td>Each member's savings after 12 months</td><td class="num">${KES(c.active[0].total+add)}</td></tr>
+      <tr class="t"><td>Group value in 12 months, your case plus extra savings</td><td class="num">${KES(sc[1].end+D.market.kcb+add*n-c.owed)}</td></tr></tbody></table></div>
+    <p class="disc">Group value = projected shares + KCB cash + extra savings − payout still owed. It assumes the extra money is simply held, not invested.</p></section>
+  <section><h2>Payout calendar</h2><p class="sub">Final payouts still to be made</p>
+    <div class="tw"><table><thead><tr><th>Member</th><th>When</th><th class="num">Amount</th></tr></thead><tbody>
+    ${D.exits.filter(x=>x.accrued>0).flatMap(x=>[['Second batch','January 2027',x.b2],['Third batch','April 2027',x.b3]].map(r=>`<tr><td>${esc(x.name)}</td><td style="text-align:left">${r[0]}, ${r[1]}</td><td class="num">${KES(r[2])}</td></tr>`)).join('')}
+    </tbody></table></div></section>
+  <section><h2>Market watch</h2><p class="sub">Things to keep an eye on</p>
+    <div class="two">
+      <div class="kpi"><div class="l">NSE All-Share (NASI)</div><div class="v">${D.market.nasi}</div><div class="asof">${esc(D.market.nasiDate)}</div></div>
+      <div class="kpi"><div class="l">Concentration</div><div class="v">${conc.toFixed(0)}% in one share</div><div class="asof">Two shares make up almost all of the portfolio. A fall in either moves the whole group.</div></div>
+      <div class="kpi"><div class="l">Safaricom 52-week range</div><div class="v">${D.market.scom.low}–${D.market.scom.high}</div><div class="asof">Price now ${KES2(S.scom)}</div></div>
+      <div class="kpi"><div class="l">KenGen 52-week range</div><div class="v">${D.market.kegn.low}–${D.market.kegn.high}</div><div class="asof">Price now ${KES2(S.kegn)}</div></div>
+    </div>
+    <p class="disc">Ideas the group can discuss: adding a third holding or a money market fund to spread risk, setting a monthly savings target, and agreeing a date each year to value the portfolio and share the gain.</p></section>`;
+}
+const PANELS={overview:pOverview,contrib:pContrib,welfare:pWelfare,invest:pInvest,proj:pProj,pay:pPay,outlook:pOutlook};
+
+let cur='overview';
+function paint(){
+  const c=calc();
+  TABS.forEach(([k])=>{ $('p-'+k).innerHTML = PANELS[k](c); });
+  if($('projOut')) projOut();
+  wire();
+}
+function wire(){
+  const on=(id,ev,fn)=>{const el=$(id); if(el) el.addEventListener(ev,fn);};
+  on('pS','change',e=>{const v=parseFloat(e.target.value); if(v>0){S.scom=v; paint();}});
+  on('pK','change',e=>{const v=parseFloat(e.target.value); if(v>0){S.kegn=v; paint();}});
+  on('rst','click',()=>{S.scom=D.market.scom.price;S.kegn=D.market.kegn.price;paint();});
+  on('gr','input',e=>{S.growth=parseInt(e.target.value,10);projOut();});
+  on('ex','change',e=>{S.extra=Math.max(0,parseFloat(e.target.value)||0);paint();});
+}
+function show(k){
+  cur=k;
+  TABS.forEach(([t])=>{ $('p-'+t).hidden=t!==k; $('t-'+t).setAttribute('aria-selected',t===k); $('t-'+t).tabIndex=t===k?0:-1; });
+}
+function start(d, me){
+  D=d; ME=me;
+  S={scom:d.market.scom.price,kegn:d.market.kegn.price,growth:10,extra:1000};
+  const first=me.name.split(' ')[0];
+  $('app').innerHTML=`
+  <div class="top"><div><div class="brand">Founders Group</div><h1>Welcome, ${esc(first)}</h1>
+    <div class="asof">Group statement as at ${esc(d.group.asof)}</div></div>
+    <button class="ghost" id="out" type="button">Sign out</button></div>
+  <div class="tabs" role="tablist" aria-label="Statement sections">${TABS.map(([k,l])=>`<button class="tab" role="tab" id="t-${k}" aria-controls="p-${k}" aria-selected="false" type="button">${l}</button>`).join('')}</div>
+  ${TABS.map(([k])=>`<div class="panel" role="tabpanel" id="p-${k}" aria-labelledby="t-${k}" hidden></div>`).join('')}
+  <div class="foot">Figures come from the Founders Group list dated ${esc(d.group.asof)}. Ask the treasurer if anything looks wrong.</div>`;
+  TABS.forEach(([k])=>$('t-'+k).addEventListener('click',()=>{show(k);}));
+  $('app').querySelector('.tabs').addEventListener('keydown',e=>{
+    const i=TABS.findIndex(t=>t[0]===cur); let j=i;
+    if(e.key==='ArrowRight') j=(i+1)%TABS.length; else if(e.key==='ArrowLeft') j=(i-1+TABS.length)%TABS.length; else return;
+    show(TABS[j][0]); $('t-'+TABS[j][0]).focus();
+  });
+  $('login').hidden=true; $('app').hidden=false;
+  paint(); show('overview');
+  $('out').onclick=()=>{ $('app').innerHTML=''; $('app').hidden=true; $('pw').value=''; $('login').hidden=false; };
+  window.scrollTo(0,0);
+}
+</script>
