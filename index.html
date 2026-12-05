@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; frame-ancestors 'none'">
-<title>Founders Group Portal</title>
+<title>The Founders Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -41,11 +41,18 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
 tr.tot td{font-weight:700}tr.me td{background:var(--me)}
 td.wrap{white-space:normal;text-align:left;min-width:200px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:720px){.grid2{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media (max-width:720px){.grid2{grid-template-columns:1fr}}
 .pay{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px;margin-top:12px;font-size:14px}
 .pay b{font-size:16px}
 .pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line)}
 .pill.ok{background:var(--brand2);color:var(--brand)}.pill.wait{background:var(--warnbg);color:var(--warn)}
+.pill.ex{background:var(--badbg);color:var(--bad);font-weight:600}
+.thanks{background:var(--brand2);border-color:var(--brand)}.thanks h2{color:var(--brand);font-size:18px}
+.sub{display:flex;gap:6px;margin-bottom:12px}.sub button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px}.sub button.on{background:var(--brand2);color:var(--brand);border-color:var(--brand)}
+select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=radio],input[type=checkbox]{width:auto;margin:0 8px 0 0;accent-color:var(--brand)}
+.opt{display:flex;align-items:center;font-weight:500;margin:8px 0}
+.kv td{white-space:normal}.big{font-size:22px;font-weight:700;color:var(--brand)}
 .hidden{display:none!important}
 </style>
 </head>
@@ -54,7 +61,7 @@ td.wrap{white-space:normal;text-align:left;min-width:200px}
 
   <!-- LOGIN -->
   <section id="vLogin" class="card login">
-    <p class="muted" style="margin:0">Founders Group</p>
+    <p class="muted" style="margin:0">The Founders Portal</p>
     <h1>Member statement</h1>
     <p class="muted">Sign in with your first name and the group password to see the group's latest contributions, welfare, investments and payouts.</p>
     <form id="fLogin" autocomplete="on">
@@ -68,9 +75,10 @@ td.wrap{white-space:normal;text-align:left;min-width:200px}
   <!-- DASHBOARD -->
   <section id="vDash" class="hidden">
     <div class="top">
-      <div><p class="muted" style="margin:0">Founders Group</p><h1 id="hello"></h1><span class="asof"><span class="dot"></span><span id="asof"></span></span></div>
+      <div><p class="muted" style="margin:0">The Founders Portal</p><h1 id="hello"></h1><span class="asof"><span class="dot"></span><span id="asof"></span></span></div>
       <div><button class="ghost" id="bRefresh">Refresh</button><button class="ghost" id="bOut">Sign out</button></div>
     </div>
+    <div id="banner"></div>
     <div class="stats" id="stats"></div>
     <div class="tabs" id="tabs"></div>
     <div id="panes"></div>
@@ -85,7 +93,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kes = n => n == null ? '—' : 'KES ' + Math.round(n).toLocaleString('en-KE');
 const num = v => { const s = String(v ?? '').replace(/[,\s]/g,''); return s === '' || s === '-' ? 0 : (Number(s) || 0); };
-let token = null, data = null, currentTab = 'Contributions';
+const normName = s => String(s ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+const exPill = '<span class="pill ex">Exited</span>';
+let token = null, data = null, currentTab = 'Contributions', currentSub = { Welfare: 'Records', Payouts: 'Records' };
 try { token = sessionStorage.getItem('tf_token'); } catch (e) {}
 
 async function api(action, body = {}) {
@@ -139,25 +149,36 @@ function tableHtml(b, me) {
   const used = rows[0].map((_, i) => rows.some(r => String(r[i] ?? '').trim() !== ''));
   rows = rows.map(r => r.filter((_, i) => used[i]));
   const [head, ...body] = rows;
+  const ex = new Set(data.exitedNames || []);
   return '<div class="tbl"><table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
     body.map(r => { const n = String(r[0]).trim().toUpperCase(); const cls = n === 'TOTAL' ? 'tot' : (n === me ? 'me' : '');
-      return '<tr class="' + cls + '">' + r.map(c => '<td' + (String(c).length > 28 ? ' class="wrap"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>'; }).join('') +
+      return '<tr class="' + cls + '">' + r.map((c, i) => '<td' + (String(c).length > 28 ? ' class="wrap"' : '') + '>' + esc(c) + (i === 0 && ex.has(normName(c)) ? ' ' + exPill : '') + '</td>').join('') + '</tr>'; }).join('') +
     '</tbody></table></div>';
 }
 
 function render() {
   const d = data, me = d.member.fullName.toUpperCase();
-  $('hello').textContent = 'Hi ' + d.member.login;
+  $('hello').innerHTML = 'Hi ' + esc(d.member.login) + (d.exited ? ' ' + exPill : '');
   $('asof').textContent = 'Live status · ' + d.asOf;
+  $('banner').innerHTML = d.exited ? '<div class="card thanks"><h2>Thank you, ' + esc(d.member.login) + '</h2>' +
+    '<p style="margin:0">You have exited the Founders Group and your payout has been made. Thank you for your time, your contributions and your support while you were a member. You are always welcome. Your past statement remains below for your records.</p></div>' : '';
   const bl = blocks(d.rows);
   const contrib = bl.find(b => /CONTRIBUTION YEARLY/i.test(b.title));
-  let myTotal = 0, myYear = 0;
+  let myTotal = 0, myYear = 0, myPrev = null;
+  const prevYear = String(Number(d.year) - 1);
   if (contrib) {
     const hdr = contrib.rows.find(r => /^NAMES$/i.test(String(r[0]).trim()));
     const mine = contrib.rows.find(r => String(r[0]).trim().toUpperCase() === me);
-    if (hdr && mine) { const yc = hdr.findIndex(c => String(c).trim().startsWith(d.year)); const tc = hdr.findIndex(c => /^TOTAL$/i.test(String(c).trim())); myYear = num(mine[yc]); myTotal = num(mine[tc]); }
+    if (hdr && mine) {
+      const yc = hdr.findIndex(c => String(c).trim().startsWith(d.year)); const tc = hdr.findIndex(c => /^TOTAL$/i.test(String(c).trim()));
+      const pc = hdr.findIndex(c => String(c).trim().startsWith(prevYear));
+      myYear = yc >= 0 ? num(mine[yc]) : 0; myTotal = num(mine[tc]); if (pc >= 0) myPrev = num(mine[pc]);
+    }
   }
-  $('stats').innerHTML = [['My total contributions', kes(myTotal)], ['My ' + d.year + ' contributions', kes(myYear)], ['Group portfolio value today', kes(d.portfolio)]]
+  $('stats').innerHTML = (d.exited ? [['My status', 'Exited'], ['My total contributions', kes(myTotal)], ['Group portfolio value today', kes(d.portfolio)]]
+    : [['My total contributions', kes(myTotal)], ['My ' + d.year + ' contributions so far', kes(myYear)]]
+        .concat(myPrev !== null ? [['My ' + prevYear + ' contributions (closed)', kes(myPrev)]] : [])
+        .concat([['Group portfolio value today', kes(d.portfolio)]]))
     .map(([k, v]) => '<div class="card stat" style="margin:0"><div class="muted">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>').join('');
 
   const groups = { Contributions: [], Payouts: [], Welfare: [], Investment: [] };
@@ -172,7 +193,82 @@ function render() {
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { currentTab = b.dataset.t; render(); });
 
   if (currentTab === 'Investment') return renderInvestment(groups.Investment[0]);
-  $('panes').innerHTML = groups[currentTab].map(b => '<div class="card"><h2>' + esc(b.title) + '</h2>' + tableHtml(b, me) + '</div>').join('') || '<div class="card muted">Nothing here yet.</div>';
+  const records = groups[currentTab].map(b => '<div class="card"><h2>' + esc(b.title) + '</h2>' + tableHtml(b, me) + '</div>').join('') || '<div class="card muted">Nothing here yet.</div>';
+  if (currentTab !== 'Welfare' && currentTab !== 'Payouts') { $('panes').innerHTML = records; return; }
+
+  const sub = currentSub[currentTab];
+  const subBar = '<div class="sub">' + ['Records', 'Withdrawal'].map(s => '<button data-s="' + s + '" class="' + (s === sub ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
+  $('panes').innerHTML = subBar + '<div id="subPane"></div>';
+  $('panes').querySelectorAll('.sub button').forEach(b => b.onclick = () => { currentSub[currentTab] = b.dataset.s; render(); });
+  if (sub === 'Records') $('subPane').innerHTML = records;
+  else if (currentTab === 'Welfare') renderWelfareWithdrawal();
+  else renderExitWithdrawal();
+}
+
+/* ---------- withdrawals ---------- */
+function sourcePicker() {
+  const d = data, kcbSrc = d.sources[0], others = d.sources.slice(1);
+  return '<label>Pay from</label>' +
+    '<label class="opt"><input type="radio" name="wSrc" value="kcb" checked>' + esc(kcbSrc) + ' <span class="muted" style="margin-left:6px">(balance ' + kes(d.kcb) + ')</span></label>' +
+    '<label class="opt"><input type="radio" name="wSrc" value="other">Other source</label>' +
+    '<div id="wOther" class="hidden"><select id="wOtherSel">' + others.map(s => '<option>' + esc(s) + '</option>').join('') + '</select></div>' +
+    '<label for="wChg">Charges (KES): bank, M-Pesa or transfer fees</label><input id="wChg" type="number" min="0" step="1" value="0">' +
+    '<div class="pay" id="wSum"></div>';
+}
+function wireWithdrawForm(type, getPurpose) {
+  const d = data;
+  const src = () => document.querySelector('input[name=wSrc]:checked').value === 'kcb' ? d.sources[0] : $('wOtherSel').value;
+  const upd = () => {
+    const a = Math.round(Number($('wAmt').value) || 0), c = Math.round(Number($('wChg').value) || 0), s = src();
+    $('wOther').classList.toggle('hidden', s === d.sources[0]);
+    $('wSum').innerHTML = 'Total paid out: <b>' + kes(a + c) + '</b> (amount ' + kes(a) + ' + charges ' + kes(c) + ')<br>' +
+      (s === d.sources[0] ? 'KCB balance after: <b>' + kes(d.kcb - a - c) + '</b>' : 'Paid from <b>' + esc(s) + '</b>. The KCB balance does not change.');
+  };
+  document.querySelectorAll('input[name=wSrc]').forEach(r => r.onchange = upd);
+  ['wAmt', 'wChg', 'wOtherSel'].forEach(id => $(id).oninput = upd); upd();
+  $('fWd').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
+    if (type === 'Exit' && !$('wSure').checked) return msg($('mWd'), 'Tick the box to confirm you want to leave the group.');
+    const j = await api('withdraw', { type, purpose: getPurpose(), amount: $('wAmt').value, charges: $('wChg').value, source: src() });
+    if (!j.ok) return msg($('mWd'), j.error);
+    await load(); msg($('mWd'), j.message, true);
+  }); };
+}
+
+function renderWelfareWithdrawal() {
+  const d = data;
+  const pill = s => '<span class="pill ' + (/Paid/i.test(s) ? 'ok' : /Revers|Reject/i.test(s) ? '' : 'wait') + '">' + esc(s) + '</span>';
+  const list = d.welfareWithdrawals.length ? '<div class="tbl"><table><thead><tr><th>Date</th><th>By</th><th>Purpose</th><th>Amount</th><th>Charges</th><th>From</th><th>Status</th></tr></thead><tbody>' +
+    d.welfareWithdrawals.map(w => '<tr><td>' + esc(w.date) + '</td><td>' + esc(w.by) + '</td><td class="wrap">' + esc(w.purpose) + '</td><td>' + kes(w.amount) + '</td><td>' + kes(w.charges) + '</td><td>' + esc(w.source) + '</td><td>' + pill(w.status) + '</td></tr>').join('') +
+    '</tbody></table></div>' : '<p class="muted">No welfare withdrawals yet.</p>';
+  const form = d.exited ? '<p class="muted">You have exited the group, so you can no longer make withdrawals.</p>' :
+    '<form id="fWd"><label for="wPur">What is it for?</label><input id="wPur" maxlength="200" placeholder="e.g. Hospital support for a member" required>' +
+    '<label for="wAmt">Amount (KES)</label><input id="wAmt" type="number" min="1" step="1" required>' + sourcePicker() +
+    '<button class="full" type="submit">' + (d.isTreasurer ? 'Record withdrawal' : 'Request withdrawal') + '</button></form>' +
+    '<p class="muted">' + (d.isTreasurer ? 'As treasurer, your withdrawal is recorded straight away.' : 'The treasurer approves each request before money is paid out.') + ' A withdrawal from KCB takes the amount plus the charges off the KCB balance.</p>';
+  $('subPane').innerHTML = '<div class="grid2"><div class="card"><h2>Welfare withdrawal</h2>' + form + '<div id="mWd" class="msg"></div></div>' +
+    '<div class="card"><h2>Recent welfare withdrawals</h2>' + list + '</div></div>';
+  if (!d.exited) wireWithdrawForm('Welfare', () => $('wPur').value);
+}
+
+function renderExitWithdrawal() {
+  const d = data, e = d.estimate;
+  if (d.exited) { $('subPane').innerHTML = '<div class="card thanks"><h2>Thank you, ' + esc(d.member.login) + '</h2><p style="margin:0">Your exit payout has already been made. Thank you for your time in the Founders Group.</p></div>'; return; }
+  const est = '<div class="card"><h2>My estimated payout if I leave today</h2><div class="tbl"><table class="kv"><tbody>' +
+    '<tr><td>My total contributions</td><td>' + kes(e.myContrib) + '</td></tr>' +
+    '<tr><td>All active members\' contributions</td><td>' + kes(e.activeTotal) + '</td></tr>' +
+    '<tr><td>My share</td><td>' + (e.share * 100).toFixed(2) + '%</td></tr>' +
+    '<tr><td>Group portfolio value today (shares at latest NSE price + KCB)</td><td>' + kes(e.portfolio) + '</td></tr>' +
+    '<tr class="tot"><td>Estimated payout (my share × portfolio)</td><td class="big">' + kes(e.amount) + '</td></tr></tbody></table></div>' +
+    '<p class="muted">This is an estimate. Share prices change every day, and the final amount is agreed by the group when the payout is made, less any charges.</p></div>';
+  let form;
+  if (d.myExit) form = '<div class="card"><h2>My exit request</h2><p>Requested ' + esc(d.myExit.date) + ' for <b>' + kes(d.myExit.amount) + '</b> from ' + esc(d.myExit.source) + '.</p><p>Status: <span class="pill wait">' + esc(d.myExit.status) + '</span></p><div id="mWd" class="msg"></div></div>';
+  else form = '<div class="card"><h2>Leave the group</h2><form id="fWd">' +
+    '<label for="wAmt">Payout amount (KES)</label><input id="wAmt" type="number" min="1" step="1" value="' + e.amount + '" required>' + sourcePicker() +
+    '<label class="opt"><input type="checkbox" id="wSure">I want to leave the Founders Group and be paid out</label>' +
+    '<button class="full" type="submit">' + (d.isTreasurer ? 'Record exit payout' : 'Request exit payout') + '</button></form><div id="mWd" class="msg"></div>' +
+    '<p class="muted">Once the payout is paid, you will show as Exited in the portal.</p></div>';
+  $('subPane').innerHTML = '<div class="grid2"><div>' + est + '</div><div>' + form + '</div></div>';
+  if (!d.myExit) wireWithdrawForm('Exit', () => 'Leaving the group');
 }
 
 function renderInvestment(b) {
@@ -200,7 +296,13 @@ function renderInvestment(b) {
     '<div id="sStep2" class="hidden"></div><div id="mSave" class="msg"></div>' +
     '<h2 style="margin-top:20px">My recent savings</h2>' + mine + '</div>';
 
-  $('panes').innerHTML = '<div class="grid2"><div>' + hold + summary + '</div><div>' + save + '</div></div>';
+  const members = '<div class="card"><h2>Members</h2><div class="tbl"><table><tbody>' +
+    (d.members || []).map(x => '<tr class="' + (normName(x.name) === normName(d.member.fullName) ? 'me' : '') + '"><td>' + esc(x.name) + '</td><td>' +
+      (x.exited ? exPill + '<div class="muted">Paid out. Thank you for your time in the group.</div>' : '<span class="pill ok">Active</span>') + '</td></tr>').join('') +
+    '</tbody></table></div></div>';
+
+  if (d.exited) { $('panes').innerHTML = '<div class="grid2"><div>' + hold + summary + '</div><div>' + members + '<div class="card"><h2>My recent savings</h2>' + mine + '</div></div></div>'; return; }
+  $('panes').innerHTML = '<div class="grid2"><div>' + hold + summary + '</div><div>' + save + members + '</div></div>';
 
   $('fSave').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
     const amount = $('sAmt').value;
