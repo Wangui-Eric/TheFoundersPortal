@@ -91,12 +91,18 @@ button:disabled{opacity:.55;cursor:wait}
 .ico svg{width:16px;height:16px}
 
 /* tabs */
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 16px;padding:8px 16px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{display:inline-flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);white-space:nowrap;border-radius:99px;padding:9px 16px}
-.tabs button svg{width:16px;height:16px;opacity:.75}
-.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-@media (prefers-color-scheme:dark){.tabs button.on{color:#0b1a12}}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 -16px 16px;padding:10px 16px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}
+.tabs .ti{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);flex:none}
+.tabs .ti svg{width:19px;height:19px}
+.tabs .tl{display:block;font:700 17px/1.15 Fraunces,Georgia,serif;letter-spacing:-.01em}
+.tabs .tc{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button>span:last-child{min-width:0}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tabs button.on .ti{background:rgba(255,255,255,.16);color:var(--gold)}
+.tabs button.on .tc{color:rgba(255,255,255,.8)}
+@media (prefers-color-scheme:dark){.tabs button.on{color:#0b1a12}.tabs button.on .tc{color:rgba(11,26,18,.75)}.tabs button.on .ti{background:rgba(0,0,0,.15);color:#0b1a12}}
+@media (max-width:760px){.tabs{gap:6px;padding:8px 12px;margin:0 -16px 14px}.tabs button{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 4px}.tabs .tl{font-size:14px}.tabs .tc{display:none}.tabs .ti{width:32px;height:32px}}
 .sub{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .sub button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px;border-radius:99px;font-size:14px}
 .sub button.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
@@ -194,6 +200,7 @@ td.wrap{white-space:normal;text-align:left;min-width:200px}
 
   <!-- DASHBOARD -->
   <section id="vDash" class="hidden">
+    <nav class="tabs" id="tabs" aria-label="Main sections"></nav>
     <div class="hero">
       <div class="rings"></div>
       <div class="hero-top">
@@ -209,7 +216,6 @@ td.wrap{white-space:normal;text-align:left;min-width:200px}
     </div>
     <div id="banner"></div>
     <div class="stats" id="stats"></div>
-    <div class="tabs" id="tabs"></div>
     <div id="panes"></div>
     <p class="foot">The Founders Portal · Paybill 522533 · Account 7867729</p>
   </section>
@@ -238,6 +244,12 @@ const I = {
   hourglass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>'
 };
 const TAB_ICON = { Contributions: I.coins, Payouts: I.door, Welfare: I.hand, Investment: I.chart };
+const TAB_TEXT = {
+  Contributions: ['Contributions', 'What each of us has saved'],
+  Payouts:       ['Payouts', 'Exits and final payments'],
+  Welfare:       ['Welfare', 'Support for our members'],
+  Investment:    ['Investment', 'Shares, KCB and saving now']
+};
 const QUOTES = ['"Haba na haba hujaza kibaba." Little by little fills the measure.', '"Kidole kimoja hakivunji chawa." One finger cannot crush a louse: we are stronger together.',
   '"Umoja ni nguvu." Unity is strength.', '"Pole pole ndio mwendo." Slow and steady is the way.', '"Mchagua jembe si mkulima." Keep showing up: the work pays.'];
 
@@ -363,7 +375,6 @@ function renderHeader() {
   if (d.exiting && p) s = [stat(I.coins, 'My total contributions', n.total), stat(I.wallet, 'Paid to me so far', p.paid || 0, true), stat(I.hourglass, 'Still to come', p.remaining != null ? p.remaining : (p.batchesLeft != null ? p.batchesLeft + ' batches' : '—'), true)];
   else if (d.exited) s = [stat(I.heart, 'My status', 'Exited · paid in full', true), stat(I.coins, 'My total contributions', n.total)];
   else s = [stat(I.coins, 'My total contributions', n.total), stat(I.cal, 'My ' + d.year + ' contributions so far', n.year, true)]
-    .concat(n.prev !== null ? [stat(I.cal, 'My ' + (Number(d.year) - 1) + ' contributions (closed)', n.prev)] : [])
     .concat(d.estimate && d.estimate.share ? [stat(I.people, 'My share of the group', (d.estimate.share * 100).toFixed(1) + '%')] : []);
   $('stats').innerHTML = s.join('');
   countUp($('vDash'));
@@ -380,7 +391,7 @@ function render() {
     else if (/INVESTMENT/i.test(b.title)) groups.Investment.push(b);
     else groups.Contributions.push(b);
   });
-  $('tabs').innerHTML = Object.keys(groups).map(t => '<button data-t="' + t + '" class="' + (t === currentTab ? 'on' : '') + '">' + TAB_ICON[t] + t + '</button>').join('');
+  $('tabs').innerHTML = Object.keys(groups).map(t => '<button data-t="' + t + '" class="' + (t === currentTab ? 'on' : '') + '"' + (t === currentTab ? ' aria-current="page"' : '') + '><span class="ti">' + TAB_ICON[t] + '</span><span><span class="tl">' + TAB_TEXT[t][0] + '</span><span class="tc">' + TAB_TEXT[t][1] + '</span></span></button>').join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { currentTab = b.dataset.t; recordFor = null; render(); });
 
   $('panes').innerHTML = '<div class="pane" id="pane"></div>';
