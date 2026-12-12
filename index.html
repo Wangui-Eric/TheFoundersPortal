@@ -513,7 +513,22 @@ function steps(p) {
   if (p.batchesTotal == null && p.batchesLeft == null) return '';
   const done = p.batchesPaid || 0, left = p.batchesLeft || 0;
   return '<div class="steps">' + Array.from({ length: done + left }, (_, i) => '<span class="' + (i < done ? 'done' : i === done ? 'next' : '') + '"></span>').join('') + '</div>' +
-    '<div class="muted">' + (done ? done + ' paid through the portal · ' : '') + left + ' batch' + (left === 1 ? '' : 'es') + ' to go</div>';
+    '<div class="muted">' + (done ? done + ' paid · ' : '') + left + ' batch' + (left === 1 ? '' : 'es') + ' to go</div>';
+}
+// contribution - loan + gain = agreed payout, then what has been paid and the balance
+function payoutBreakdown(p) {
+  const b = p.breakdown;
+  if (!b) return '';
+  const row = (label, amount, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td><td>' + amount + '</td></tr>';
+  return '<h2 style="margin-top:22px">How my payout is worked out</h2><div class="tbl"><table class="kv"><tbody>' +
+    row('My contribution', kes(b.contribution)) +
+    row('Less loan', '−' + kes(b.loan)) +
+    row('Add gain', '+' + kes(b.gain)) +
+    row('Total payout', kes(b.contribution - b.loan + b.gain), 'tot') +
+    (p.paidBefore ? row('Less paid on ' + esc(b.paidBeforeOn), '−' + kes(p.paidBefore)) : '') +
+    (p.paidPortal ? row('Less paid since, through the portal', '−' + kes(p.paidPortal)) : '') +
+    '</tbody></table></div>' +
+    '<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--gold)"><b>Balance to be paid</b><span class="big">' + kes(p.remaining) + '</span></div>';
 }
 function payoutHistory(p) {
   const pill = s => '<span class="pill ' + (/Paid/i.test(s) ? 'ok' : /Revers|Reject/i.test(s) ? '' : 'wait') + '">' + esc(s) + '</span>';
@@ -539,7 +554,7 @@ function renderMyPayout() {
   const pct = p.agreed ? p.paid / p.agreed : (p.batchesTotal ? (p.batchesPaid / p.batchesTotal) : 0);
   const card = '<div class="card"><h2>My exit payout</h2><div class="prog">' + ring(pct, Math.round(pct * 100) + '%', 'paid so far') +
     '<div class="facts"><div>Agreed payout<b>' + kes(p.agreed) + '</b></div><div>Paid so far<b>' + kes(p.paid) + '</b></div>' +
-    '<div>Still to come<b>' + kes(p.remaining) + '</b></div><div>Batches left<b>' + (p.batchesLeft ?? '—') + '</b></div></div></div>' + steps(p) +
+    '<div>Still to come<b>' + kes(p.remaining) + '</b></div><div>Batches left<b>' + (p.batchesLeft ?? '—') + '</b></div></div></div>' + steps(p) + payoutBreakdown(p) +
     '<h2 style="margin-top:22px">Payment history</h2>' + payoutHistory(p) + '</div>';
   const req = '<div class="card"><h2>' + (d.isTreasurer ? 'Record my next batch' : 'Next batch') + '</h2>' + batchForm(p) + '<div id="mWd" class="msg"></div></div>' +
     '<div class="card thanks"><div class="heart">' + I.heart + '</div><h2>Asante sana, ' + esc(d.member.login) + '</h2><p class="muted" style="margin:0">Thank you for everything you built with the Founders Group. You are always part of the story.</p></div>';
